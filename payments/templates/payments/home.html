@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Razorpay Live Payment</title>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #eaf2ff, #f8fbff);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .card {
+            width: 420px;
+            background: #fff;
+            border-radius: 18px;
+            padding: 32px;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+        h1 {
+            margin-top: 0;
+            color: #111827;
+        }
+        p {
+            color: #4b5563;
+            line-height: 1.5;
+        }
+        .price {
+            font-size: 34px;
+            font-weight: 700;
+            color: #111827;
+            margin: 18px 0;
+        }
+        .btn {
+            display: inline-block;
+            width: 100%;
+            padding: 14px 18px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #fff;
+            background: #2563eb;
+            margin-top: 12px;
+        }
+        .btn:hover {
+            opacity: 0.95;
+        }
+        .small {
+            font-size: 13px;
+            color: #6b7280;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>Live Payment Demo</h1>
+        <p>This page creates a live Razorpay order and charges the customer.</p>
+        <div class="price">₹{{ amount_rupees }}</div>
+
+        {% if payment %}
+            <button id="pay-btn" class="btn">Pay ₹{{ amount_rupees }}</button>
+
+            <form action="{% url 'payment_callback' %}" method="POST" id="payment-form">
+                {% csrf_token %}
+                <input type="hidden" name="razorpay_payment_id" id="razorpay_payment_id">
+                <input type="hidden" name="razorpay_order_id" id="razorpay_order_id">
+                <input type="hidden" name="razorpay_signature" id="razorpay_signature">
+            </form>
+
+            <script>
+                const options = {
+                    key: "{{ razorpay_key_id }}",
+                    amount: "{{ amount_paise }}",
+                    currency: "INR",
+                    name: "ARCOT Industries",
+                    description: "Live Payment of ₹{{ amount_rupees }}",
+                    order_id: "{{ payment.razorpay_order_id }}",
+                    prefill: {
+                        name: "{{ customer_name }}",
+                        email: "{{ customer_email }}",
+                        contact: "{{ customer_contact }}"
+                    },
+                    notes: {
+                        purpose: "Live payment demo"
+                    },
+                    theme: {
+                        color: "#2563eb"
+                    },
+                    handler: function (response) {
+                        document.getElementById("razorpay_payment_id").value = response.razorpay_payment_id;
+                        document.getElementById("razorpay_order_id").value = response.razorpay_order_id;
+                        document.getElementById("razorpay_signature").value = response.razorpay_signature;
+                        document.getElementById("payment-form").submit();
+                    }
+                };
+
+                const rzp = new Razorpay(options);
+
+                rzp.on("payment.failed", function (response) {
+                    alert("Payment failed: " + response.error.description);
+                });
+
+                document.getElementById("pay-btn").onclick = function (e) {
+                    rzp.open();
+                    e.preventDefault();
+                };
+            </script>
+        {% else %}
+            <form action="{% url 'create_order' %}" method="GET">
+                <button type="submit" class="btn">Create Live Order</button>
+            </form>
+        {% endif %}
+
+        <div class="small">
+            Real payment mode is enabled in this version.
+        </div>
+    </div>
+</body>
+</html>
